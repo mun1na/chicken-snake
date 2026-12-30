@@ -1,0 +1,9 @@
+{
+  "appId": "com.chickensnake.puzzle",
+  "appName": "Chicken Snake",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
