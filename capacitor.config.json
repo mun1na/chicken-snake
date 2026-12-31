@@ -1,1 +1,6 @@
-
+{
+  "appId": "com.mun1na.chickensnake",
+  "appName": "Chicken Snake",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
