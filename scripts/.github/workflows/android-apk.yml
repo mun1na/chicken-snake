@@ -35,6 +35,7 @@ jobs:
         run: |
           npm install
           npm run build:www
+          ls -la www
 
       - name: Add Android platform & sync
         run: |
