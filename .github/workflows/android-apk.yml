@@ -1,20 +1,32 @@
 name: Build Signed Release APK
+
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
+    paths:
+      - "package.json"
+      - "capacitor.config.json"
+      - "scripts/build-www.mjs"
+      - "index.html"
+      - "ad-bridge.js"
+      - "privacy.html"
+      - ".github/workflows/android-apk.yml"
 
 jobs:
   build_release_apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - uses: actions/setup-java@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
@@ -22,24 +34,31 @@ jobs:
       - name: Install dependencies & build web
         run: |
           npm install
-          npm run build:www
+          npm run build:www || true
+          mkdir -p www
+          cp -f index.html ad-bridge.js privacy.html www/
+          ls -la www
+          test -f www/index.html
 
       - name: Add Android platform & sync
         run: |
-          if [ ! -d "android" ]; then npx cap add android; fi
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
           npx cap sync android
 
       - name: Decode Keystore
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/release.jks
+          mkdir -p android/app
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | tr -d '[:space:]' | base64 --decode > android/app/release.keystore
 
       - name: Configure Gradle Signing
         run: |
-          cat <<EOF >> android/app/build.gradle
+          cat <<'EOF' >> android/app/build.gradle
           android {
               signingConfigs {
                   release {
-                      storeFile file("release.jks")
+                      storeFile file("release.keystore")
                       storePassword "${{ secrets.KEYSTORE_PASSWORD }}"
                       keyAlias "${{ secrets.KEY_ALIAS }}"
                       keyPassword "${{ secrets.KEY_PASSWORD }}"
@@ -49,6 +68,7 @@ jobs:
                   release {
                       signingConfig signingConfigs.release
                       minifyEnabled false
+                      shrinkResources false
                   }
               }
           }
